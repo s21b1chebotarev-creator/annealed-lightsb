@@ -232,7 +232,7 @@ array. Each synthetic score is decomposed into location and covariance terms
 in the run files. All test checkpoints use the final regularization. We
 compare only the last checkpoint.
 
-\textbf{AI assistance and status.} The original draft reports using GPT and
+\textbf{Contributions and status.} Ivan Chebotaryov reviewed the research materials, wrote the original text and prepared the presentation. His teammates ran the original tests. The original draft reports using GPT and
 DeepSeek. This revision used OpenAI Codex to implement the independent
 experiments, run the analysis, search prior work and edit the text. The new
 material is a working revision for the original authors to review. It has
@@ -257,4 +257,28 @@ A Continuous Entropic Optimal Transport Benchmark}. NeurIPS, 2023.
 [4] Alexander Korotin, Nikita Gushchin and Evgeny Burnaev.
 \href{https://arxiv.org/abs/2310.01174}{Light Schr\"odinger Bridge}. ICLR, 2024.
 \href{https://github.com/ngushchin/LightSB}{Reference implementation and ALAE notebook}.
+\newpage\normalsize
+\sect{Appendix \quad How the comparison changes over time}
+\includegraphics[width=\linewidth]{../results/benchmark.png}
+\textbf{Figure 2.} Each line on the left connects the final scores in one
+pair. The right panel shows mean errors at all three recorded checkpoints on
+the same test set. Circles denote fixed regularization and diamonds denote
+annealing.
+
+At update 3,000, fixed regularization reached a mean error of 0.257\%.
+It rose to 0.387\% by update 10,000. Over the same period, the annealed
+error fell from 10.033\% to 0.243\%. The 37.1\% relative reduction at the
+final checkpoint does not establish faster learning. Comparing early stopping
+policies would require a separate validation set.
+
+\sect{A two-dimensional example}
+\includegraphics[width=\linewidth]{../results/transport.png}
+\textbf{Figure 3.} Color identifies the original quadrant of each query.
+The second panel samples from the reference law and the last two panels
+show the fitted models. Even when the clouds have a similar shape, the same
+source points can move to different regions.
+
+This is a separate teaching example from \texttt{demo.ipynb}. It uses
+four components, 3,000 steps and target $\e=0.04$. It is excluded from
+the 148 research runs.
 \end{document}

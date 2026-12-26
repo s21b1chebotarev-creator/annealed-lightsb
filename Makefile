@@ -22,7 +22,9 @@ ffhq:
 	$(PYTHON) ffhq.py --workers $(WORKERS)
 report:
 	$(PYTHON) analyze.py
+	$(PYTHON) figures.py
 paper:
 	cd paper && pdflatex -halt-on-error -interaction=batchmode main.tex && pdflatex -halt-on-error -interaction=batchmode main.tex
+	cd paper && pdflatex -halt-on-error -interaction=batchmode main-ru.tex && pdflatex -halt-on-error -interaction=batchmode main-ru.tex
 all: test synthetic benchmark ffhq
 	$(MAKE) report paper

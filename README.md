@@ -1,11 +1,34 @@
 # Does ε annealing improve LightSB?
 
-[Research draft (PDF)](paper/main.pdf) · [Protocol](PROTOCOL.md) · [Prior work](PRIOR_WORK.md) · [Run files](results/)
+**English** · [Русский](README.ru.md) · [Demo notebook](demo.ipynb) · [English PDF](paper/main.pdf) · [PDF на русском](paper/main-ru.pdf) · [Protocol](PROTOCOL.md) · [Prior work](PRIOR_WORK.md) · [Run files](results/)
 
 A paired replication study of the SAPFIR AI Intensive project by Team EpsiLonely.
 We train diagonal LightSB for 10,000 updates at constant regularization or with
 an initial sequence of larger values. Every pair shares the same initialization,
 data and minibatches. No GPU or experiment tracking service is required.
+
+**At update 10,000, mean error on a single 64D dataset fell by 37.1%**
+(0.387% to 0.243%). With fixed ε it was already 0.257% at update 3,000.
+The endpoint comparison does not establish faster learning.
+
+![Ten paired endpoint errors and three measured checkpoints](results/benchmark.png)
+
+## Contributors
+
+The original SAPFIR study was a team project by Artyom Sorokin, Makar Marochko,
+Ivan Chebotaryov and Nikita Andriyanov. **Ivan Chebotaryov** reviewed the
+materials, wrote the original text and prepared the presentation. His teammates
+ran the original tests. The original draft acknowledges GPT and DeepSeek.
+
+OpenAI Codex implemented the independent replication, ran the 148 fits,
+analyzed the results and prepared the revised manuscript for author review.
+
+## Explore the model
+
+The [offline notebook](demo.ipynb) trains a separate 2D example and analyzes
+the recorded 64D and 16D pairs. Color tracks each input's original quadrant.
+
+![Source points, reference transport, fixed and annealed models](results/transport.png)
 
 ## Findings
 
@@ -44,8 +67,11 @@ python3 -m venv .venv
 python3 -m pip install -r requirements.txt
 make test          # numerical checks and 100-step smoke test
 make report        # rebuild tables and figure from committed CSVs
-make paper         # build paper/main.pdf with pdfLaTeX
+make paper         # build both PDFs with pdfLaTeX
 ```
+
+Open the [executed notebook](demo.ipynb) on GitHub or run
+`python3 -m pip install jupyterlab` and `python3 -m jupyter lab demo.ipynb` in the same environment.
 
 Training commands overwrite the corresponding result CSVs. Run them in a
 clean checkout to compare against the committed measurements with git diff.
@@ -58,7 +84,8 @@ make report paper
 ```
 
 Alternatively use `make all WORKERS=4`. For the PDF, install TeX Live with
-lmodern, tex-gyre, booktabs, fancyhdr, geometry, hyperref and microtype.
+lmodern, tex-gyre, booktabs, fancyhdr, geometry, hyperref and microtype. The Russian PDF also
+requires Cyrillic support (texlive-lang-cyrillic and cm-super on Debian).
 External files are checked against SHA-256 digests and excluded from Git.
 See the [official benchmark](https://github.com/ngushchin/EntropicOTBenchmark),
 [LightSB notebook](https://github.com/ngushchin/LightSB/blob/main/notebooks/LightSB_alae.ipynb)
@@ -69,9 +96,10 @@ No images, individual latent codes or labels are included.
 
 * `experiment.py` implements the model, Adam updates, synthetic tasks and analytic conditional metrics.
 * `benchmark.py`, `ffhq.py` and `fetch_data.py` implement the external tasks and verified downloads.
+* `figures.py` draws the benchmark checkpoints and runs the teaching example.
 * `analyze.py` regenerates CSV summaries, the plot and both LaTeX tables. Interpretive text is edited separately.
 * `results/draft_*.csv` transcribes historical values. All other measurement files come from this implementation.
-* `paper/` contains the English revision for author review, including source attribution and AI disclosure.
+* `paper/` contains the English and Russian revisions for author review, including source attribution and AI disclosure.
 
 The supplied draft omits the original schedule, synthetic task assignment,
 proxy normalization and exact image evaluation procedure. This repository
