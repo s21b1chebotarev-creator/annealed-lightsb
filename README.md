@@ -13,12 +13,14 @@ The endpoint comparison does not establish faster learning.
 
 ![Ten paired endpoint errors and three measured checkpoints](results/benchmark.png)
 
-## Contributors
+## Author contributions
 
-The original SAPFIR study was a team project by Artyom Sorokin, Makar Marochko,
-Ivan Chebotaryov and Nikita Andriyanov. **Ivan Chebotaryov** reviewed the
-materials, wrote the original text and prepared the presentation. His teammates
-ran the original tests. The original draft acknowledges GPT and DeepSeek.
+Team EpsiLonely conducted the original study at the SAPFIR AI Intensive.
+
+- **Experiments** — Artyom Sorokin, Makar Marochko and Nikita Andriyanov.
+- **Review of research materials, writing and presentation preparation** — Ivan Chebotaryov.
+
+The original draft acknowledges GPT and DeepSeek.
 
 OpenAI Codex implemented the independent replication, ran the 148 fits,
 analyzed the results and prepared the revised manuscript for author review.
