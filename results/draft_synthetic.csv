@@ -1,0 +1,5 @@
+metric,direct_mean,direct_sd,annealed_mean,annealed_sd
+cBW2_proxy,0.02620,0.01631,0.02524,0.01696
+empirical_conditional_W2_squared,0.04250,0.01785,0.04098,0.01732
+mean_error,0.05934,0.00668,0.06029,0.00562
+covariance_error,0.07699,0.01969,0.07278,0.01883

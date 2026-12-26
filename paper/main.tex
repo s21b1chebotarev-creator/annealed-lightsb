@@ -1,0 +1,260 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,top=23mm,bottom=24mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,graphicx,booktabs,xcolor,fancyhdr}
+\usepackage[scale=.91]{tgheros}
+\definecolor{ink}{HTML}{182F48}
+\definecolor{sea}{HTML}{006C69}
+\usepackage[colorlinks,urlcolor=sea,linkcolor=sea,citecolor=sea]{hyperref}
+\hypersetup{pdftitle={Does epsilon annealing improve LightSB?}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea} SAPFIR \enspace / \enspace EPSILONELY}
+\fancyhead[R]{\small\sffamily\color{ink} Research draft \enspace / \enspace Replication study}
+\fancyfoot[R]{\sffamily\color{ink}\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\newcommand{\sect}[1]{\par\medskip{\large\sffamily\bfseries\color{ink}#1\par}\smallskip}
+\newcommand{\e}{\varepsilon}
+\newcommand{\cb}{\ensuremath{\mathrm{cBW}_2^2}\text{-UVP}}
+\newcommand{\bw}{\ensuremath{\mathrm{BW}_2^2}\text{-UVP}}
+\newcommand{\repo}{\href{https://github.com/s21b1chebotarev-creator/annealed-lightsb}{github.com/s21b1chebotarev-creator/annealed-lightsb}}
+\renewcommand{\arraystretch}{1.2}
+\makeatletter\let\tableinput\@@input\makeatother
+\begin{document}
+{\sffamily\bfseries\color{ink}\fontsize{25}{29}\selectfont
+Does $\e$ annealing improve LightSB?\par}
+{\large\sffamily\color{sea}Paired comparisons at a fixed training budget\par}
+{\small\textbf{Original SAPFIR draft by} Artyom Vadimovich Sorokin, Makar Andreyevich Marochko,\\
+Ivan Nikolayevich Chebotaryov and Nikita Andreyevich Andriyanov\\
+Team EpsiLonely, Table 12 \enspace $\cdot$ \enspace AI-assisted revision for author review\par}
+\sect{Abstract}
+We compare two ways to train a Light Schr\"odinger Bridge (LightSB) for 10,000 updates.
+One uses the final regularization throughout. The other starts at ten times that
+value and reduces it in stages. On a 64-dimensional benchmark, annealing lowered
+conditional moment error in all ten pairs, from 0.387\% to 0.243\% on average.
+On a reconstructed 16-dimensional task with fresh data, the mean also fell, yet
+only five of twenty pairs improved. A few large gains account for this difference.
+\input{finding.tex}
+The choice of task and the distribution of paired changes both matter when
+assessing the benefit of a schedule.
+
+\sect{1 \quad Research question}
+Given unpaired samples from distributions $p_0$ and $p_1$, we seek a conditional
+law for $Y$ given $X$ that reproduces $p_1$ when $X\sim p_0$. With a Brownian
+reference, the static Schr\"odinger bridge minimizes
+\[
+  \mathbb{E}_{\pi}\big[\tfrac12\|X-Y\|^2\big]
+  +\e\,\mathrm{KL}(\pi\Vert p_0\otimes p_1)
+  \quad\text{over couplings }\pi\in\Pi(p_0,p_1).
+\]
+At small $\e$, transport cost carries greater relative weight. Starting at a
+larger value changes the objective early in training. It also leaves fewer
+updates at the final value. We ask how these effects balance at the last update.
+
+\sect{2 \quad What prior work establishes}
+Schmitzer [1] studied $\e$-scaling for Sinkhorn iterations. Chizat [2] analyzed
+how the annealing sequence affects convergence. Their analyses concern matrix
+scaling. Our experiments use stochastic gradients for a Gaussian mixture with
+a fixed number of components. A Sinkhorn convergence result alone gives no
+guarantee for this optimizer.
+
+Gushchin et al.\ [3] provided continuous tasks with known reference couplings.
+Korotin et al.\ [4] introduced LightSB and tested it on mixture problems and
+FFHQ latent codes. We reuse these settings to isolate the effect of the training
+schedule. The comparison includes a shorter schedule and two initializations
+on the reconstructed task.
+
+\sect{Scope of this revision}
+The SAPFIR draft reports aggregate results with incomplete settings. We retain
+those numbers separately on page 4. All paired results come from new CPU runs
+with the protocol below. The repository contains code, run-level measurements
+and a record of the literature search at \repo.
+
+\newpage
+\sect{3 \quad Model and evaluation}
+For $K$ components, let $a_k$ be log weights, $r_k$ centers and $S_k$ positive
+diagonal matrices. Following [4], define
+\begin{align*}
+ v_\theta(y)&=\sum_k e^{a_k}\mathcal N(y;r_k,\e S_k),&
+ u_k(x)&=a_k+\big(x^\top r_k+\tfrac12x^\top S_kx\big)/\e .
+\end{align*}
+The conditional density is proportional to $\exp(x^\top y/\e)v_\theta(y)$.
+Completing the square gives weights $\mathrm{softmax}(u(x))_k$ and component
+laws $\mathcal N(r_k+S_kx,\e S_k)$. Using independent minibatches from the
+two marginals, we minimize
+\[
+  \mathcal L_\e(\theta)=
+  \mathbb E_{p_0}\log\sum_k\exp u_k(X)-\mathbb E_{p_1}\log v_\theta(Y).
+\]
+The optimizer acts on $a_k$, $r_k$ and log diagonal entries. The implementation
+uses analytic gradients checked against central finite differences.
+
+\sect{Paired design}
+Each pair shares its data, initialization and minibatch indices. Adam uses
+batches of 128 per marginal. Direct training holds $\e=\e_\star$ throughout.
+The staged run carries parameters and Adam moments across transitions without
+rescaling. The short schedule tests whether more time at $\e_\star$ helps.
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Updates at each value & $10\e_\star$ & $5\e_\star$ & $2\e_\star$ & $\e_\star$\\\midrule
+Direct & 0 & 0 & 0 & 10,000\\
+Staged & 2,000 & 2,000 & 2,000 & 4,000\\
+Short & 1,000 & 1,000 & 1,000 & 7,000\\\bottomrule
+\end{tabular}
+\end{center}
+\sect{Synthetic tasks}
+For each task we draw 50,000 points per marginal and evaluate 1,000 held-out
+queries. We compute the mean and full covariance of each conditional mixture,
+including the covariance of component means. Let $G_\theta(x)$ and $G_*(x)$
+be Gaussians with these fitted and reference moments. The error in percent is
+\[
+  \mathrm{cBW}_2^2\text{-UVP} =
+  \frac{100}{n\,\mathrm{tr}(\mathrm{Cov}(Y))}
+  \sum_{i=1}^{n} W_2^2\big(G_\theta(x_i),G_*(x_i)\big).
+\]
+The 16D reconstruction uses $X\sim\mathcal N(0,I)$, four equal potential
+weights, the first four coordinate vectors as centers, $S_k=0.65I$ and
+$\e_\star=0.01$. These choices complete the missing specification of Problem B.
+We fit four components at learning rate 0.003 and estimate the denominator from
+the target sample. The reference belongs to the fitted model family.
+
+The 64D task uses the Gaussian mixture files, test queries and variance from
+EntropicOTBenchmark [3], with $\e_\star=0.1$, 50 fitted components and learning
+rate 0.001. We evaluate analytic moments in place of Monte Carlo estimates.
+Different tasks vary in several respects, so comparisons cannot isolate a
+dimension effect.
+\newpage
+\sect{4 \quad Synthetic results}
+The pilot holds the dataset fixed across ten training seeds. After inspecting
+early pairs, we added twenty fresh datasets, each with a new training seed,
+and reused them to test a second initialization. Pilot and fresh fits use
+centers with independent $\mathcal N(0,0.25^2)$ entries and $S_k=I$. Target
+and benchmark fits draw centers from the target sample and start at $S_k=0.1I$
+as in [4]. All start with equal weights.
+
+{\small\textbf{Table 1.} Final \cb{} (\%). Changes are annealed minus direct
+in percentage points (pp). Wins count pairs with lower error under annealing.
+The interval is a paired 95\% Student interval for the mean change.\par}
+\begin{center}\small
+\begin{tabular}{lrrrrrc}
+\toprule
+Study & Direct & Annealed & Mean change & Median & Wins & 95\% interval\\\midrule
+\tableinput synthetic.tex
+\bottomrule
+\end{tabular}
+\end{center}
+\includegraphics[width=\linewidth]{../results/pairs.png}
+{\small\textbf{Figure 1.} Each point is one paired change in final error.
+Below zero favors annealing. The vertical scale is linear within $\pm0.01$
+pp and logarithmic beyond. Pair indices follow seed order within each study.\par}
+\sect{Why the average and the typical run disagree}
+In the pilot, seeds 0 and 9 improved by more than 2.7 pp each. Seven pairs
+worsened under the staged schedule. The shorter schedule produced nearly the
+same mean and shared the same direct runs. On fresh data three gains exceeded
+2 pp, while the median change was slightly positive. Initialization from target
+samples reduced the size of the average gain. Both follow-ups had intervals
+spanning zero.
+
+On the 64D benchmark, improvements ranged from 0.076 to 0.228 pp. The mean
+fell by 37.1\% relative to direct training. All ten pairs used one training
+dataset. This consistency concerns optimizer randomness conditional on that
+dataset. Replication with new marginal draws would test data sensitivity.
+
+\sect{Uncertainty}
+The intervals are descriptive. A few extreme changes can dominate small-sample
+means, and the comparisons share observations. We report all schedules without
+multiplicity adjustment. Moment agreement can also conceal differences in
+conditional modes.
+\newpage
+\sect{5 \quad FFHQ in ALAE latent space}
+We use the published 512-dimensional ALAE codes from [4]. The first 60,000
+records provide unpaired training groups using the supplied male and female
+labels, respectively. From the remaining records we take 4,351 codes per group
+in file order. We omit unlabeled entries. We use ten components, target
+initialization and learning rate 0.001. Each fit draws one output per held-out
+source using common evaluation randomness.
+
+Sliced Wasserstein distance (SWD) is the root mean squared difference of sorted
+projections along 256 random unit directions. Marginal \bw{} compares
+output and target Gaussian moments, normalized by target variance. Lower is
+better for both. Higher cosine indicates closer alignment of input and output
+codes. These marginal metrics cannot verify conditional accuracy.
+
+{\small\textbf{Table 2.} Means over training seeds 41--43 and historical values
+for seed 41. Each cell gives direct / annealed. The two protocols differ.\par}
+\begin{center}\small
+\begin{tabular}{llccc}
+\toprule
+Source & $\e_\star$ & SWD $\downarrow$ & \bw{} (\%) $\downarrow$ & Cosine $\uparrow$\\\midrule
+\tableinput latent.tex
+\bottomrule
+\end{tabular}
+\end{center}
+\input{comparison.tex}
+\sect{6 \quad What the draft allows us to check}
+The original synthetic proxy fell from $0.02620\pm0.01631$ to
+$0.02524\pm0.01696$ (mean $\pm$ SD, ten runs per regime). The 3.66\%
+reduction follows from the reported means. The task, normalization and
+run-level pairing are unknown. This prevents a direct comparison with Table 1.
+The draft also reports mean gradient norms of 24.01 and 8.50. Since the
+objective itself changes with $\e$, this difference alone cannot establish
+better stability. Both regimes completed all ten reported runs.
+
+\sect{7 \quad Conclusion and limitations}
+The strongest evidence for staged training comes from one fixed 64D dataset.
+On the reconstructed task a lower average coexists with more frequent small
+losses. The latent evaluation uses one split and three seeds. More independent
+data draws and a reserved evaluation split would help test whether these
+patterns persist. Dataset labels can be inaccurate. We draw no conclusions
+about identity or visual quality from latent cosine similarities.
+
+\newpage
+\sect{Reproduction notes}
+\textbf{Source record.} The original document is the eight-page SAPFIR AI
+Intensive draft \emph{The Effect of $\e$ Annealing on LightSB Accuracy at Low
+Regularization} by Team EpsiLonely. The public repository distinguishes the
+transcribed aggregate values from new runs. The original implementation, logs
+and exact schedule were unavailable. The reconstruction supplies missing
+settings and does not establish that the draft used them.
+
+\textbf{Reproduction.} The repository at \repo{} includes the Python
+implementation, unit tests, CSV files and this manuscript. The protocol lists
+the data sources, split rules, optimizer settings and seeds. Use
+\texttt{make test} to check the implementation and \texttt{make report paper}
+to rebuild tables, figure and PDF from the saved runs. The complete training
+pipeline is available through \texttt{make all}. External inputs are fetched
+separately and verified against recorded SHA-256 digests.
+
+\textbf{Checks.} We compared the analytic gradient with centered differences
+of the scalar objective, checked the score against a Gaussian example and
+repeated the pilot with fixed seeds. The benchmark uses the official test
+array. Each synthetic score is decomposed into location and covariance terms
+in the run files. All test checkpoints use the final regularization. We
+compare only the last checkpoint.
+
+\textbf{AI assistance and status.} The original draft reports using GPT and
+DeepSeek. This revision used OpenAI Codex to implement the independent
+experiments, run the analysis, search prior work and edit the text. The new
+material is a working revision for the original authors to review. It has
+not undergone peer review.
+
+\sect{References}
+\small
+[1] Bernhard Schmitzer. \href{https://doi.org/10.1137/16M1106018}{Stabilized
+Sparse Scaling Algorithms for Entropy Regularized Transport Problems}.
+\emph{SIAM Journal on Scientific Computing}, 41(3), 2019.
+
+[2] L\'ena\"ic Chizat. \href{https://arxiv.org/abs/2408.11620}{Annealed Sinkhorn
+for Optimal Transport: Convergence, Regularization Path and Debiasing}.
+arXiv:2408.11620, 2024.
+
+[3] Nikita Gushchin, Alexander Kolesov, Petr Mokrov, Polina Karpikova, Andrey
+Spiridonov, Evgeny Burnaev and Alexander Korotin.
+\href{https://arxiv.org/abs/2306.10161}{Building the Bridge of Schr\"odinger:
+A Continuous Entropic Optimal Transport Benchmark}. NeurIPS, 2023.
+\href{https://github.com/ngushchin/EntropicOTBenchmark}{Benchmark implementation}.
+
+[4] Alexander Korotin, Nikita Gushchin and Evgeny Burnaev.
+\href{https://arxiv.org/abs/2310.01174}{Light Schr\"odinger Bridge}. ICLR, 2024.
+\href{https://github.com/ngushchin/LightSB}{Reference implementation and ALAE notebook}.
+\end{document}

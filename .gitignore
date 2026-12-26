@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+*.zip
+*.npy
+*.log
+*.aux
+*.out
+*.fdb_latexmk
+*.fls
+results/smoke.csv
+*.csv.tmp
